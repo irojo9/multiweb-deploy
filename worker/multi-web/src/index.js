@@ -7,7 +7,10 @@
 // Dominios que muestran la web de otra carpeta de R2
 // (p. ej. elcontrapeso.com sirve lo que publica el repositorio elcontrapeso.es).
 const ALIAS = {
-  "elcontrapeso.com": "elcontrapeso.es"
+  "elcontrapeso.com": "elcontrapeso.es",
+  // El repositorio y la carpeta se llaman cerrajera24h.com; el dominio comprado es este.
+  // Si se renombra el repositorio a cerrepara24h.com, publicar de nuevo y quitar esta línea.
+  "cerrepara24h.com": "cerrajera24h.com"
 };
 
 // Archivos del repositorio que nunca se sirven aunque estén en R2.
@@ -86,6 +89,22 @@ function etagCoincide(request, etag) {
 
   const limpio = (valor) => valor.trim().replace(/^W\//, "");
   return cabecera.split(",").some((valor) => limpio(valor) === limpio(etag));
+}
+
+// Tipo de archivo según la extensión, para los objetos de R2 subidos sin Content-Type.
+const TIPOS = {
+  html: "text/html; charset=utf-8", htm: "text/html; charset=utf-8",
+  css: "text/css; charset=utf-8", js: "text/javascript; charset=utf-8", mjs: "text/javascript; charset=utf-8",
+  json: "application/json; charset=utf-8", map: "application/json; charset=utf-8",
+  webmanifest: "application/manifest+json", xml: "application/xml; charset=utf-8",
+  txt: "text/plain; charset=utf-8", csv: "text/csv; charset=utf-8", svg: "image/svg+xml",
+  png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", webp: "image/webp", avif: "image/avif",
+  ico: "image/x-icon", woff: "font/woff", woff2: "font/woff2", ttf: "font/ttf", otf: "font/otf",
+  mp4: "video/mp4", webm: "video/webm", mp3: "audio/mpeg", m4a: "audio/mp4", pdf: "application/pdf"
+};
+function tipoPorExtension(ruta) {
+  const ext = (ruta.match(/\.([a-z0-9]+)$/i) || [])[1]?.toLowerCase() || "";
+  return TIPOS[ext] || null;
 }
 
 export default {
@@ -251,6 +270,10 @@ export default {
 
     const headers = new Headers();
     object.writeHttpMetadata(headers);
+    if (!headers.get("Content-Type")) {
+      const tipo = tipoPorExtension(object.key);
+      if (tipo) headers.set("Content-Type", tipo);
+    }
     headers.set("ETag", object.httpEtag);
     headers.set("Cache-Control", cacheControl(object.key, url.searchParams.has("v")));
     cabecerasComunes(headers);
